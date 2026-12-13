@@ -2,7 +2,7 @@
 
 Track: Tools and Toolkits for AI Agents. Also entered for the Human+Tech angle (oversight and accountability).
 
-Character counts were measured with code: title 37 (limit 5 to 50), short description 225 (limit 50 to 255), long description 1559 (limit 600 to 2000).
+Character counts were measured with code: title 37 (limit 5 to 50), short description 225 (limit 50 to 255), long description 1544 (limit 600 to 2000).
 
 ## Title
 
@@ -56,7 +56,7 @@ Open the live dashboard before recording. Useful direct links: ?run=a, ?run=b, ?
 
 1. 0:00 to 0:25. Hook. "A lost reply made this agent refund a customer twice." Click "a. Naive: lost reply". Point at the ledger: re_0001 and re_0002 for one intent. Mention MCP issue #3394.
 2. 0:25 to 0:55. Same fault through Retryproof. Click "b. Retryproof: lost reply". Timeline: claim acquired, effect, commit, reply lost, retry gets the recorded result. Ledger: one refund.
-3. 0:55 to 1:45. Click "c. kill -9 mid-call". The gateway dies after the refund and before the commit. After restart the agent retries and gets IN_DOUBT, not a second refund. Show the human review queue. Click "Run reconcile hook": the upstream lookup finds re_0001, the record becomes completed, one refund. Optionally reload with ?run=c and click "Allow retry" to show the accountable failure case: two refunds, attributed to the human decision.
+3. 0:55 to 1:45. Click "c. kill -9 mid-call (simulated in browser)". In the browser the gateway crash is simulated: it stops after the refund and before the commit, then restarts with the same store. Say on camera that this part is simulated, and show the real two-process OS SIGKILL test in test/integration/kill9.test.ts in step 5. After restart the agent retries and gets IN_DOUBT, not a second refund. Show the human review queue. Click "Run reconcile hook": the upstream lookup finds re_0001, the record becomes completed, one refund. Optionally reload with ?run=c and click "Allow retry" to show the accountable failure case: two refunds, attributed to the human decision.
 4. 1:45 to 2:20. Click "d. Intentional repeat": two refunds with two keys both run, so there is no over-dedup. Then "e. Run all 12 live": naive 4/12, Retryproof 12/12, computed in the browser.
 5. 2:20 to 2:50. Terminal: npm run scorecard with REDIS_URL set, showing memory 12/12 and Redis Lua 12/12, then npm test passing including the real kill -9 test across two processes.
 6. 2:50 to 3:00. Close on the repo and the one-line config change: point your MCP client at the gateway command and send an idempotency key.

@@ -276,7 +276,7 @@ function Lab() {
           b. Retryproof: lost reply
         </button>
         <button disabled={busy} className="btn warn" onClick={startKill}>
-          c. kill -9 mid-call
+          c. kill -9 mid-call (simulated in browser)
         </button>
         <button disabled={busy} className="btn" onClick={() => scenario("intentional_repeat_new_key", "gateway", "Intentional repeat, new key")}>
           d. Intentional repeat
@@ -285,6 +285,10 @@ function Lab() {
           e. Run all 12 live
         </button>
       </div>
+      <p className="muted small" style={{ marginTop: -6 }}>
+        In the browser, the kill is simulated: the gateway stops after the upstream effect and before its commit, then restarts
+        with the same store. The real two-process OS SIGKILL test is in <code>test/integration/kill9.test.ts</code>.
+      </p>
 
       {inDoubt && (
         <div className="queue">

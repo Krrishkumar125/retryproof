@@ -14,6 +14,11 @@ import { UpstreamToolServer } from "../upstream/tool-server";
 /**
  * Interactive kill -9 demo for the dashboard. Auto-reconcile is off so the record waits in the
  * human queue, where the reviewer can run the reconcile hook, confirm, or allow a retry.
+ *
+ * The kill is simulated in the browser: a kill switch throws ProcessKilledError after the upstream
+ * effect and before the commit, and GatewayHost restarts the gateway with the same store. It is not
+ * an OS signal. The real two-process kill -9 test, which sends SIGKILL to a gateway process over
+ * stdio with Redis, is test/integration/kill9.test.ts.
  */
 export class KillLab {
   readonly clock = new ManualClock();
@@ -54,7 +59,7 @@ export class KillLab {
   }
 
   async start(): Promise<StepOutcome> {
-    this.trace.log("harness", "agent asks for a 25 USD refund; the gateway will be killed mid-call");
+    this.trace.log("harness", "agent asks for a 25 USD refund; the gateway will be killed mid-call (simulated in browser)");
     return this.agentStep();
   }
 

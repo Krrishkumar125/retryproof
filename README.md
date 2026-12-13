@@ -34,7 +34,7 @@ Same agent retry loop, same injected faults, run twice: straight to the tools ("
 | 12 | retryable_upstream_error_recovery | 1 | 1 PASS | 1 PASS | reserved > failed > reserved > completed |
 | | **Total** | | **4/12** | **12/12** | |
 
-Measured on both stores: in-memory 12/12 and Redis Lua 12/12 (Redis 8 on localhost). Overhead in the same run: about 0.02 ms per call with the memory store and about 0.2 ms per call with local Redis (three EVALSHA round trips: claim, mark dispatched, commit). Raw output: [`results/scorecard.json`](results/scorecard.json). CI regenerates it on every push and the dashboard shows the CI run.
+Measured on both stores: in-memory 12/12 and Redis Lua 12/12 (Redis 8 on localhost). Overhead in the same run: about 0.02 ms per call with the memory store and about 0.2 ms per call with local Redis (three EVALSHA round trips: claim, mark dispatched, commit). Raw output: [`results/scorecard.json`](results/scorecard.json). CI regenerates it on every push and the Pages build re-runs the scorecard.
 
 Scenario 10 is the guard against the opposite bug. Two refunds made on purpose, with two different keys, must both run. A gateway that hashed only the arguments would merge them.
 
@@ -68,7 +68,7 @@ Retryproof is an MCP server that proxies another MCP server. Point your agent at
   "mcpServers": {
     "payments": {
       "command": "npx",
-      "args": ["tsx", "src/bin/gateway-stdio.ts", "--", "node", "your-payments-mcp-server.js"],
+      "args": ["tsx", "<path-to-retryproof>/src/bin/gateway-stdio.ts", "--", "node", "your-payments-mcp-server.js"],
       "env": { "REDIS_URL": "redis://localhost:6379/0" }
     }
   }
