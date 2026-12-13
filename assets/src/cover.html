@@ -1,0 +1,43 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: Inter, "DejaVu Sans", "Liberation Sans", Arial, sans-serif; background: #0b0f17; color: #e6ebf5; }
+.mono { font-family: "DejaVu Sans Mono", "Liberation Mono", monospace; }
+.good { color: #10b981; } .bad { color: #f43f5e; } .warn { color: #f59e0b; } .muted { color: #8f9bb3; }
+.chip { display: inline-block; padding: 4px 12px; border-radius: 999px; font-weight: 700; font-size: 15px; }
+.chip.r { background: rgba(96,165,250,.16); color: #93c5fd; } .chip.c { background: rgba(16,185,129,.16); color: #6ee7b7; }
+.chip.f { background: rgba(244,63,94,.16); color: #fda4af; } .chip.d { background: rgba(245,158,11,.18); color: #fcd34d; }
+.box { background: #121826; border: 1px solid #263048; border-radius: 16px; padding: 18px 22px; }
+.logo { display: inline-grid; place-items: center; width: 54px; height: 54px; border-radius: 14px; background: #10b981; color: #fff; font-size: 32px; font-weight: 800; }
+
+html, body { width: 1280px; height: 720px; overflow: hidden; }
+.wrap { width: 1280px; height: 720px; padding: 64px 72px; position: relative;
+  background: radial-gradient(900px 500px at 85% 20%, rgba(16,185,129,.16), transparent 60%), radial-gradient(700px 500px at 0% 100%, rgba(96,165,250,.10), transparent 60%), #0b0f17; }
+.brand { display: flex; align-items: center; gap: 18px; font-size: 44px; font-weight: 800; letter-spacing: -.01em; }
+h1 { font-size: 54px; line-height: 1.08; margin-top: 34px; letter-spacing: -.02em; width: 640px; }
+.sub { font-size: 22px; color: #b8c2d9; margin-top: 20px; width: 600px; line-height: 1.45; }
+.score { display: flex; gap: 18px; margin-top: 40px; }
+.score .box { width: 240px; } .score .n { font-size: 54px; font-weight: 800; } .score .l { font-size: 16px; color: #8f9bb3; }
+.flow { position: absolute; right: 72px; top: 150px; width: 430px; display: flex; flex-direction: column; gap: 14px; }
+.node { font-size: 20px; font-weight: 700; } .node small { display: block; font-size: 14px; font-weight: 500; color: #8f9bb3; margin-top: 4px; }
+.arrow { text-align: center; color: #3b4a68; font-size: 22px; line-height: 1; }
+.gw { border-color: #10b981; box-shadow: 0 0 0 1px rgba(16,185,129,.35), 0 10px 40px rgba(16,185,129,.12); }
+.states { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+.foot { position: absolute; left: 72px; bottom: 44px; font-size: 16px; color: #8f9bb3; }
+</style></head><body><div class="wrap">
+<div class="brand"><span class="logo">✓</span>Retryproof</div>
+<h1>A lost reply should not refund a customer twice.</h1>
+<div class="sub">Idempotent gateway for MCP tools/call. Redis Lua claims, an honest in-doubt state, reconcile and human review.</div>
+<div class="score">
+ <div class="box"><div class="l">Naive agent retries</div><div class="n bad">4/12</div></div>
+ <div class="box"><div class="l">Through Retryproof</div><div class="n good">12/12</div></div>
+</div>
+<div class="flow">
+ <div class="box node">Agent<small>retries on timeout, lost reply, 503</small></div>
+ <div class="arrow">↓</div>
+ <div class="box node gw">Retryproof gateway<small>key, atomic claim, forward once, replay</small>
+   <div class="states"><span class="chip r mono">reserved</span><span class="chip c mono">completed</span><span class="chip f mono">failed</span><span class="chip d mono">in_doubt</span></div></div>
+ <div class="arrow">↓</div>
+ <div class="box node">MCP tool server<small>issue_refund, send_email, create_ticket</small></div>
+</div>
+<div class="foot">Measured 12 scenario crash scorecard, memory and Redis stores. Tools and Toolkits for AI Agents.</div>
+</div></body></html>

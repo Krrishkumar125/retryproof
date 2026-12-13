@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      REDIS_URL: redis://localhost:6379/0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            dashboard/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Tests (memory store, Redis Lua store, MCP over the SDK, real kill -9)
+        run: npm test
+      - name: 12 scenario scorecard (memory and Redis)
+        run: npm run scorecard
+      - run: npm ci --prefix dashboard
+      - run: npm run build --prefix dashboard
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scorecard
+          path: results/scorecard.json
