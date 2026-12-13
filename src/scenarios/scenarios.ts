@@ -107,7 +107,7 @@ export const SCENARIOS: ScenarioDef[] = [
     title: "Client timeout, then retry (email)",
     story: "The email provider is slow, the client times out and retries while the first send is still running.",
     expectedRows: 1,
-    upstreamFaults: [{ kind: "slow", releaseAfterMs: 25 }],
+    upstreamFaults: [{ kind: "slow", releaseAfterMs: 80 }],
     transportFaults: ["timeout"],
     run: async (c) => [await c.step(emailStep(), { backoffMs: 1_000 })],
   },

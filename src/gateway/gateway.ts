@@ -137,7 +137,16 @@ export class RetryproofGateway implements ToolCaller {
     record: ClaimRecord,
   ): Promise<ToolResult> {
     const token = record.token;
-    await this.store.markDispatched(key, token, this.clock.now());
+    const fenced = await this.store.markDispatched(key, token, this.clock.now());
+    if (!fenced) {
+      // Our lease lapsed before we sent anything and another attempt took the key. Sending now could
+      // double the effect, so step aside. Nothing was dispatched by us.
+      this.trace?.log("gateway", `${short(key)}: claim lost before dispatch (fencing token ${token} is stale), not sending`);
+      return withMeta(
+        textResult("Another attempt owns this key now. Retry with the same key to get its result.", { code: "CLAIM_LOST", retryable: true }, true),
+        { ...base, state: "in_progress", replayed: false },
+      );
+    }
     let result: ToolResult;
     try {
       result = await this.upstream.callTool({ name: request.name, arguments: request.arguments, idempotencyKey: key });

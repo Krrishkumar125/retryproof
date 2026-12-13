@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ManualClock } from "../../src/core/clock";
 import { RetryproofGateway, retryproofMeta } from "../../src/gateway/gateway";
 import { MemoryClaimStore } from "../../src/store/memory-store";
+import { LEASE_MS } from "../../src/scenarios/scenarios";
 import { InProcessUpstream } from "../../src/upstream/clients";
 import { Ledger } from "../../src/upstream/ledger";
 import { UpstreamToolServer, type UpstreamFault } from "../../src/upstream/tool-server";
@@ -84,5 +85,32 @@ describe("RetryproofGateway", () => {
     expect(a.isError).toBe(true);
     expect(retryproofMeta(b)).toMatchObject({ state: "failed", replayed: true });
     expect(ledger.count()).toBe(0);
+  });
+
+  it("a holder whose lease lapsed before dispatch steps aside instead of sending (fencing)", async () => {
+    const clock = new ManualClock();
+    const ledger = new Ledger();
+    const upstream = new InProcessUpstream(new UpstreamToolServer({ ledger, clock }));
+    class RacyStore extends MemoryClaimStore {
+      hook: (() => Promise<void>) | undefined;
+      override async markDispatched(key: string, token: number, now: number): Promise<boolean> {
+        const h = this.hook;
+        this.hook = undefined;
+        if (h) await h();
+        return super.markDispatched(key, token, now);
+      }
+    }
+    const store = new RacyStore();
+    const slowHolder = new RetryproofGateway({ store, upstream, clock, leaseMs: LEASE_MS });
+    const other = new RetryproofGateway({ store, upstream, clock, leaseMs: LEASE_MS });
+    let otherResult: Awaited<ReturnType<RetryproofGateway["callTool"]>> | undefined;
+    store.hook = async () => {
+      clock.advance(LEASE_MS + 1);
+      otherResult = await other.callTool({ name: "issue_refund", arguments: refund, meta });
+    };
+    const late = await slowHolder.callTool({ name: "issue_refund", arguments: refund, meta });
+    expect(retryproofMeta(otherResult!)).toMatchObject({ state: "completed", replayed: false });
+    expect(late.structuredContent?.code).toBe("CLAIM_LOST");
+    expect(ledger.count()).toBe(1);
   });
 });

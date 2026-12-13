@@ -1,0 +1,1365 @@
+{
+  "generatedAt": "2026-12-13T10:43:44.107Z",
+  "node": "v24.22.3",
+  "primaryStore": "redis",
+  "summary": {
+    "total": 12,
+    "naivePass": 4,
+    "gatewayPass": 12
+  },
+  "scenarios": [
+    {
+      "id": 1,
+      "slug": "happy_path_refund",
+      "title": "Happy path refund",
+      "story": "One clean call. Both paths must produce exactly one refund.",
+      "expectedRows": 1,
+      "naive": {
+        "rows": 1,
+        "pass": true,
+        "agentOutcomes": [
+          "success"
+        ],
+        "attempts": 1,
+        "finalStates": [],
+        "transitions": [],
+        "latencyMs": 0.04,
+        "restarts": 0
+      },
+      "gateway": {
+        "rows": 1,
+        "pass": true,
+        "agentOutcomes": [
+          "success"
+        ],
+        "attempts": 1,
+        "finalStates": [
+          "completed"
+        ],
+        "transitions": [
+          "reserved > completed"
+        ],
+        "latencyMs": 7.64,
+        "restarts": 0
+      }
+    },
+    {
+      "id": 2,
+      "slug": "reply_lost_after_effect",
+      "title": "Reply lost after the effect",
+      "story": "The refund runs, the reply is dropped, the agent retries.",
+      "expectedRows": 1,
+      "naive": {
+        "rows": 2,
+        "pass": false,
+        "failure": "ledger has 2 effect rows, expected 1",
+        "agentOutcomes": [
+          "success"
+        ],
+        "attempts": 2,
+        "finalStates": [],
+        "transitions": [],
+        "latencyMs": 1.19,
+        "restarts": 0
+      },
+      "gateway": {
+        "rows": 1,
+        "pass": true,
+        "agentOutcomes": [
+          "success"
+        ],
+        "attempts": 2,
+        "finalStates": [
+          "completed"
+        ],
+        "transitions": [
+          "reserved > completed"
+        ],
+        "latencyMs": 2.08,
+        "restarts": 0
+      }
+    },
+    {
+      "id": 3,
+      "slug": "crash_before_effect",
+      "title": "Upstream crash before the effect",
+      "story": "Upstream dies before writing anything. A retry must run once, not zero times.",
+      "expectedRows": 1,
+      "naive": {
+        "rows": 1,
+        "pass": true,
+        "agentOutcomes": [
+          "success"
+        ],
+        "attempts": 2,
+        "finalStates": [],
+        "transitions": [],
+        "latencyMs": 1.18,
+        "restarts": 0
+      },
+      "gateway": {
+        "rows": 1,
+        "pass": true,
+        "agentOutcomes": [
+          "success"
+        ],
+        "attempts": 2,
+        "finalStates": [
+          "completed"
+        ],
+        "transitions": [
+          "reserved > in_doubt > failed > reserved > completed"
+        ],
+        "latencyMs": 2.71,
+        "restarts": 0
+      }
+    },
+    {
+      "id": 4,
+      "slug": "crash_after_effect_before_reply",
+      "title": "kill -9 after the effect, before the commit",
+      "story": "The refund lands, then the process dies before recording it. After restart the agent retries.",
+      "expectedRows": 1,
+      "naive": {
+        "rows": 2,
+        "pass": false,
+        "failure": "ledger has 2 effect rows, expected 1",
+        "agentOutcomes": [
+          "success"
+        ],
+        "attempts": 2,
+        "finalStates": [],
+        "transitions": [],
+        "latencyMs": 1.18,
+        "restarts": 0
+      },
+      "gateway": {
+        "rows": 1,
+        "pass": true,
+        "agentOutcomes": [
+          "success"
+        ],
+        "attempts": 2,
+        "finalStates": [
+          "completed"
+        ],
+        "transitions": [
+          "reserved > in_doubt > completed"
+        ],
+        "latencyMs": 1.84,
+        "restarts": 1
+      }
+    },
+    {
+      "id": 5,
+      "slug": "duplicate_delivery_sequential",
+      "title": "Duplicate delivery",
+      "story": "The network delivers the same tools/call twice.",
+      "expectedRows": 1,
+      "naive": {
+        "rows": 2,
+        "pass": false,
+        "failure": "ledger has 2 effect rows, expected 1",
+        "agentOutcomes": [
+          "success"
+        ],
+        "attempts": 1,
+        "finalStates": [],
+        "transitions": [],
+        "latencyMs": 0.05,
+        "restarts": 0
+      },
+      "gateway": {
+        "rows": 1,
+        "pass": true,
+        "agentOutcomes": [
+          "success"
+        ],
+        "attempts": 1,
+        "finalStates": [
+          "completed"
+        ],
+        "transitions": [
+          "reserved > completed"
+        ],
+        "latencyMs": 0.8,
+        "restarts": 0
+      }
+    },
+    {
+      "id": 6,
+      "slug": "concurrent_identical_calls",
+      "title": "Five concurrent identical calls",
+      "story": "A parallel tool runner fires the same refund five times at once.",
+      "expectedRows": 1,
+      "naive": {
+        "rows": 5,
+        "pass": false,
+        "failure": "ledger has 5 effect rows, expected 1",
+        "agentOutcomes": [
+          "success",
+          "success",
+          "success",
+          "success",
+          "success"
+        ],
+        "attempts": 5,
+        "finalStates": [],
+        "transitions": [],
+        "latencyMs": 15.23,
+        "restarts": 0
+      },
+      "gateway": {
+        "rows": 1,
+        "pass": true,
+        "agentOutcomes": [
+          "success",
+          "success",
+          "success",
+          "success",
+          "success"
+        ],
+        "attempts": 5,
+        "finalStates": [
+          "completed"
+        ],
+        "transitions": [
+          "reserved > completed"
+        ],
+        "latencyMs": 20.91,
+        "restarts": 0
+      }
+    },
+    {
+      "id": 7,
+      "slug": "timeout_then_retry_email",
+      "title": "Client timeout, then retry (email)",
+      "story": "The email provider is slow, the client times out and retries while the first send is still running.",
+      "expectedRows": 1,
+      "naive": {
+        "rows": 2,
+        "pass": false,
+        "failure": "ledger has 2 effect rows, expected 1",
+        "agentOutcomes": [
+          "success"
+        ],
+        "attempts": 2,
+        "finalStates": [],
+        "transitions": [],
+        "latencyMs": 80.4,
+        "restarts": 0
+      },
+      "gateway": {
+        "rows": 1,
+        "pass": true,
+        "agentOutcomes": [
+          "success"
+        ],
+        "attempts": 2,
+        "finalStates": [
+          "completed"
+        ],
+        "transitions": [
+          "reserved > completed"
+        ],
+        "latencyMs": 83.5,
+        "restarts": 0
+      }
+    },
+    {
+      "id": 8,
+      "slug": "lease_expiry_in_doubt_no_reconcile",
+      "title": "Lease expiry on a tool with no lookup",
+      "story": "The worker sends the email, then stalls past its lease. The email API cannot be queried by key.",
+      "expectedRows": 1,
+      "naive": {
+        "rows": 2,
+        "pass": false,
+        "failure": "ledger has 2 effect rows, expected 1",
+        "agentOutcomes": [
+          "success"
+        ],
+        "attempts": 2,
+        "finalStates": [],
+        "transitions": [],
+        "latencyMs": 21.24,
+        "restarts": 0
+      },
+      "gateway": {
+        "rows": 1,
+        "pass": true,
+        "agentOutcomes": [
+          "in_doubt"
+        ],
+        "attempts": 2,
+        "finalStates": [
+          "completed"
+        ],
+        "transitions": [
+          "reserved > in_doubt > completed"
+        ],
+        "latencyMs": 22.15,
+        "restarts": 0
+      }
+    },
+    {
+      "id": 9,
+      "slug": "human_resolve_in_doubt",
+      "title": "Human resolves an in-doubt email",
+      "story": "The connection dies after the send. A reviewer checks the provider and confirms it went out.",
+      "expectedRows": 1,
+      "naive": {
+        "rows": 2,
+        "pass": false,
+        "failure": "ledger has 2 effect rows, expected 1",
+        "agentOutcomes": [
+          "success"
+        ],
+        "attempts": 2,
+        "finalStates": [],
+        "transitions": [],
+        "latencyMs": 1.16,
+        "restarts": 0
+      },
+      "gateway": {
+        "rows": 1,
+        "pass": true,
+        "agentOutcomes": [
+          "in_doubt",
+          "success"
+        ],
+        "attempts": 2,
+        "finalStates": [
+          "completed"
+        ],
+        "transitions": [
+          "reserved > in_doubt > completed"
+        ],
+        "latencyMs": 1.01,
+        "restarts": 0
+      }
+    },
+    {
+      "id": 10,
+      "slug": "intentional_repeat_new_key",
+      "title": "Intentional repeat with a new key",
+      "story": "Two separate refunds on purpose, each with its own key. Both must run. Guards against over-dedup.",
+      "expectedRows": 2,
+      "naive": {
+        "rows": 2,
+        "pass": true,
+        "agentOutcomes": [
+          "success",
+          "success"
+        ],
+        "attempts": 2,
+        "finalStates": [],
+        "transitions": [],
+        "latencyMs": 0.03,
+        "restarts": 0
+      },
+      "gateway": {
+        "rows": 2,
+        "pass": true,
+        "agentOutcomes": [
+          "success",
+          "success"
+        ],
+        "attempts": 2,
+        "finalStates": [
+          "completed",
+          "completed"
+        ],
+        "transitions": [
+          "reserved > completed",
+          "reserved > completed"
+        ],
+        "latencyMs": 0.73,
+        "restarts": 0
+      }
+    },
+    {
+      "id": 11,
+      "slug": "args_key_order_canonicalization",
+      "title": "Retry with reordered argument keys",
+      "story": "The reply is lost and the retry serializes the same arguments in a different key order.",
+      "expectedRows": 1,
+      "naive": {
+        "rows": 2,
+        "pass": false,
+        "failure": "ledger has 2 effect rows, expected 1",
+        "agentOutcomes": [
+          "success"
+        ],
+        "attempts": 2,
+        "finalStates": [],
+        "transitions": [],
+        "latencyMs": 1.15,
+        "restarts": 0
+      },
+      "gateway": {
+        "rows": 1,
+        "pass": true,
+        "agentOutcomes": [
+          "success"
+        ],
+        "attempts": 2,
+        "finalStates": [
+          "completed"
+        ],
+        "transitions": [
+          "reserved > completed"
+        ],
+        "latencyMs": 1.83,
+        "restarts": 0
+      }
+    },
+    {
+      "id": 12,
+      "slug": "retryable_upstream_error_recovery",
+      "title": "Transient 503, then recovery",
+      "story": "Upstream answers 503 before doing anything. The retry must succeed once.",
+      "expectedRows": 1,
+      "naive": {
+        "rows": 1,
+        "pass": true,
+        "agentOutcomes": [
+          "success"
+        ],
+        "attempts": 2,
+        "finalStates": [],
+        "transitions": [],
+        "latencyMs": 1.2,
+        "restarts": 0
+      },
+      "gateway": {
+        "rows": 1,
+        "pass": true,
+        "agentOutcomes": [
+          "success"
+        ],
+        "attempts": 2,
+        "finalStates": [
+          "completed"
+        ],
+        "transitions": [
+          "reserved > failed > reserved > completed"
+        ],
+        "latencyMs": 2.24,
+        "restarts": 0
+      }
+    }
+  ],
+  "runs": [
+    {
+      "store": "memory",
+      "summary": {
+        "total": 12,
+        "naivePass": 4,
+        "gatewayPass": 12
+      },
+      "overhead": {
+        "directMsPerCall": 0.01,
+        "gatewayMsPerCall": 0.029
+      },
+      "scenarios": [
+        {
+          "id": 1,
+          "slug": "happy_path_refund",
+          "title": "Happy path refund",
+          "story": "One clean call. Both paths must produce exactly one refund.",
+          "expectedRows": 1,
+          "naive": {
+            "rows": 1,
+            "pass": true,
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 1,
+            "finalStates": [],
+            "transitions": [],
+            "latencyMs": 0.53,
+            "restarts": 0
+          },
+          "gateway": {
+            "rows": 1,
+            "pass": true,
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 1,
+            "finalStates": [
+              "completed"
+            ],
+            "transitions": [
+              "reserved > completed"
+            ],
+            "latencyMs": 1.34,
+            "restarts": 0
+          }
+        },
+        {
+          "id": 2,
+          "slug": "reply_lost_after_effect",
+          "title": "Reply lost after the effect",
+          "story": "The refund runs, the reply is dropped, the agent retries.",
+          "expectedRows": 1,
+          "naive": {
+            "rows": 2,
+            "pass": false,
+            "failure": "ledger has 2 effect rows, expected 1",
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [],
+            "transitions": [],
+            "latencyMs": 3.2,
+            "restarts": 0
+          },
+          "gateway": {
+            "rows": 1,
+            "pass": true,
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [
+              "completed"
+            ],
+            "transitions": [
+              "reserved > completed"
+            ],
+            "latencyMs": 1.98,
+            "restarts": 0
+          }
+        },
+        {
+          "id": 3,
+          "slug": "crash_before_effect",
+          "title": "Upstream crash before the effect",
+          "story": "Upstream dies before writing anything. A retry must run once, not zero times.",
+          "expectedRows": 1,
+          "naive": {
+            "rows": 1,
+            "pass": true,
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [],
+            "transitions": [],
+            "latencyMs": 0.47,
+            "restarts": 0
+          },
+          "gateway": {
+            "rows": 1,
+            "pass": true,
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [
+              "completed"
+            ],
+            "transitions": [
+              "reserved > in_doubt > failed > reserved > completed"
+            ],
+            "latencyMs": 2.34,
+            "restarts": 0
+          }
+        },
+        {
+          "id": 4,
+          "slug": "crash_after_effect_before_reply",
+          "title": "kill -9 after the effect, before the commit",
+          "story": "The refund lands, then the process dies before recording it. After restart the agent retries.",
+          "expectedRows": 1,
+          "naive": {
+            "rows": 2,
+            "pass": false,
+            "failure": "ledger has 2 effect rows, expected 1",
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [],
+            "transitions": [],
+            "latencyMs": 1.33,
+            "restarts": 0
+          },
+          "gateway": {
+            "rows": 1,
+            "pass": true,
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [
+              "completed"
+            ],
+            "transitions": [
+              "reserved > in_doubt > completed"
+            ],
+            "latencyMs": 1.55,
+            "restarts": 1
+          }
+        },
+        {
+          "id": 5,
+          "slug": "duplicate_delivery_sequential",
+          "title": "Duplicate delivery",
+          "story": "The network delivers the same tools/call twice.",
+          "expectedRows": 1,
+          "naive": {
+            "rows": 2,
+            "pass": false,
+            "failure": "ledger has 2 effect rows, expected 1",
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 1,
+            "finalStates": [],
+            "transitions": [],
+            "latencyMs": 0.06,
+            "restarts": 0
+          },
+          "gateway": {
+            "rows": 1,
+            "pass": true,
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 1,
+            "finalStates": [
+              "completed"
+            ],
+            "transitions": [
+              "reserved > completed"
+            ],
+            "latencyMs": 0.15,
+            "restarts": 0
+          }
+        },
+        {
+          "id": 6,
+          "slug": "concurrent_identical_calls",
+          "title": "Five concurrent identical calls",
+          "story": "A parallel tool runner fires the same refund five times at once.",
+          "expectedRows": 1,
+          "naive": {
+            "rows": 5,
+            "pass": false,
+            "failure": "ledger has 5 effect rows, expected 1",
+            "agentOutcomes": [
+              "success",
+              "success",
+              "success",
+              "success",
+              "success"
+            ],
+            "attempts": 5,
+            "finalStates": [],
+            "transitions": [],
+            "latencyMs": 15.31,
+            "restarts": 0
+          },
+          "gateway": {
+            "rows": 1,
+            "pass": true,
+            "agentOutcomes": [
+              "success",
+              "success",
+              "success",
+              "success",
+              "success"
+            ],
+            "attempts": 5,
+            "finalStates": [
+              "completed"
+            ],
+            "transitions": [
+              "reserved > completed"
+            ],
+            "latencyMs": 16.02,
+            "restarts": 0
+          }
+        },
+        {
+          "id": 7,
+          "slug": "timeout_then_retry_email",
+          "title": "Client timeout, then retry (email)",
+          "story": "The email provider is slow, the client times out and retries while the first send is still running.",
+          "expectedRows": 1,
+          "naive": {
+            "rows": 2,
+            "pass": false,
+            "failure": "ledger has 2 effect rows, expected 1",
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [],
+            "transitions": [],
+            "latencyMs": 80.71,
+            "restarts": 0
+          },
+          "gateway": {
+            "rows": 1,
+            "pass": true,
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [
+              "completed"
+            ],
+            "transitions": [
+              "reserved > completed"
+            ],
+            "latencyMs": 83.96,
+            "restarts": 0
+          }
+        },
+        {
+          "id": 8,
+          "slug": "lease_expiry_in_doubt_no_reconcile",
+          "title": "Lease expiry on a tool with no lookup",
+          "story": "The worker sends the email, then stalls past its lease. The email API cannot be queried by key.",
+          "expectedRows": 1,
+          "naive": {
+            "rows": 2,
+            "pass": false,
+            "failure": "ledger has 2 effect rows, expected 1",
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [],
+            "transitions": [],
+            "latencyMs": 21.49,
+            "restarts": 0
+          },
+          "gateway": {
+            "rows": 1,
+            "pass": true,
+            "agentOutcomes": [
+              "in_doubt"
+            ],
+            "attempts": 2,
+            "finalStates": [
+              "completed"
+            ],
+            "transitions": [
+              "reserved > in_doubt > completed"
+            ],
+            "latencyMs": 21.8,
+            "restarts": 0
+          }
+        },
+        {
+          "id": 9,
+          "slug": "human_resolve_in_doubt",
+          "title": "Human resolves an in-doubt email",
+          "story": "The connection dies after the send. A reviewer checks the provider and confirms it went out.",
+          "expectedRows": 1,
+          "naive": {
+            "rows": 2,
+            "pass": false,
+            "failure": "ledger has 2 effect rows, expected 1",
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [],
+            "transitions": [],
+            "latencyMs": 1.27,
+            "restarts": 0
+          },
+          "gateway": {
+            "rows": 1,
+            "pass": true,
+            "agentOutcomes": [
+              "in_doubt",
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [
+              "completed"
+            ],
+            "transitions": [
+              "reserved > in_doubt > completed"
+            ],
+            "latencyMs": 0.33,
+            "restarts": 0
+          }
+        },
+        {
+          "id": 10,
+          "slug": "intentional_repeat_new_key",
+          "title": "Intentional repeat with a new key",
+          "story": "Two separate refunds on purpose, each with its own key. Both must run. Guards against over-dedup.",
+          "expectedRows": 2,
+          "naive": {
+            "rows": 2,
+            "pass": true,
+            "agentOutcomes": [
+              "success",
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [],
+            "transitions": [],
+            "latencyMs": 0.06,
+            "restarts": 0
+          },
+          "gateway": {
+            "rows": 2,
+            "pass": true,
+            "agentOutcomes": [
+              "success",
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [
+              "completed",
+              "completed"
+            ],
+            "transitions": [
+              "reserved > completed",
+              "reserved > completed"
+            ],
+            "latencyMs": 0.1,
+            "restarts": 0
+          }
+        },
+        {
+          "id": 11,
+          "slug": "args_key_order_canonicalization",
+          "title": "Retry with reordered argument keys",
+          "story": "The reply is lost and the retry serializes the same arguments in a different key order.",
+          "expectedRows": 1,
+          "naive": {
+            "rows": 2,
+            "pass": false,
+            "failure": "ledger has 2 effect rows, expected 1",
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [],
+            "transitions": [],
+            "latencyMs": 1.22,
+            "restarts": 0
+          },
+          "gateway": {
+            "rows": 1,
+            "pass": true,
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [
+              "completed"
+            ],
+            "transitions": [
+              "reserved > completed"
+            ],
+            "latencyMs": 1.23,
+            "restarts": 0
+          }
+        },
+        {
+          "id": 12,
+          "slug": "retryable_upstream_error_recovery",
+          "title": "Transient 503, then recovery",
+          "story": "Upstream answers 503 before doing anything. The retry must succeed once.",
+          "expectedRows": 1,
+          "naive": {
+            "rows": 1,
+            "pass": true,
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [],
+            "transitions": [],
+            "latencyMs": 1.23,
+            "restarts": 0
+          },
+          "gateway": {
+            "rows": 1,
+            "pass": true,
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [
+              "completed"
+            ],
+            "transitions": [
+              "reserved > failed > reserved > completed"
+            ],
+            "latencyMs": 1.38,
+            "restarts": 0
+          }
+        }
+      ]
+    },
+    {
+      "store": "redis",
+      "summary": {
+        "total": 12,
+        "naivePass": 4,
+        "gatewayPass": 12
+      },
+      "overhead": {
+        "directMsPerCall": 0.008,
+        "gatewayMsPerCall": 0.2
+      },
+      "scenarios": [
+        {
+          "id": 1,
+          "slug": "happy_path_refund",
+          "title": "Happy path refund",
+          "story": "One clean call. Both paths must produce exactly one refund.",
+          "expectedRows": 1,
+          "naive": {
+            "rows": 1,
+            "pass": true,
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 1,
+            "finalStates": [],
+            "transitions": [],
+            "latencyMs": 0.04,
+            "restarts": 0
+          },
+          "gateway": {
+            "rows": 1,
+            "pass": true,
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 1,
+            "finalStates": [
+              "completed"
+            ],
+            "transitions": [
+              "reserved > completed"
+            ],
+            "latencyMs": 7.64,
+            "restarts": 0
+          }
+        },
+        {
+          "id": 2,
+          "slug": "reply_lost_after_effect",
+          "title": "Reply lost after the effect",
+          "story": "The refund runs, the reply is dropped, the agent retries.",
+          "expectedRows": 1,
+          "naive": {
+            "rows": 2,
+            "pass": false,
+            "failure": "ledger has 2 effect rows, expected 1",
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [],
+            "transitions": [],
+            "latencyMs": 1.19,
+            "restarts": 0
+          },
+          "gateway": {
+            "rows": 1,
+            "pass": true,
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [
+              "completed"
+            ],
+            "transitions": [
+              "reserved > completed"
+            ],
+            "latencyMs": 2.08,
+            "restarts": 0
+          }
+        },
+        {
+          "id": 3,
+          "slug": "crash_before_effect",
+          "title": "Upstream crash before the effect",
+          "story": "Upstream dies before writing anything. A retry must run once, not zero times.",
+          "expectedRows": 1,
+          "naive": {
+            "rows": 1,
+            "pass": true,
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [],
+            "transitions": [],
+            "latencyMs": 1.18,
+            "restarts": 0
+          },
+          "gateway": {
+            "rows": 1,
+            "pass": true,
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [
+              "completed"
+            ],
+            "transitions": [
+              "reserved > in_doubt > failed > reserved > completed"
+            ],
+            "latencyMs": 2.71,
+            "restarts": 0
+          }
+        },
+        {
+          "id": 4,
+          "slug": "crash_after_effect_before_reply",
+          "title": "kill -9 after the effect, before the commit",
+          "story": "The refund lands, then the process dies before recording it. After restart the agent retries.",
+          "expectedRows": 1,
+          "naive": {
+            "rows": 2,
+            "pass": false,
+            "failure": "ledger has 2 effect rows, expected 1",
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [],
+            "transitions": [],
+            "latencyMs": 1.18,
+            "restarts": 0
+          },
+          "gateway": {
+            "rows": 1,
+            "pass": true,
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [
+              "completed"
+            ],
+            "transitions": [
+              "reserved > in_doubt > completed"
+            ],
+            "latencyMs": 1.84,
+            "restarts": 1
+          }
+        },
+        {
+          "id": 5,
+          "slug": "duplicate_delivery_sequential",
+          "title": "Duplicate delivery",
+          "story": "The network delivers the same tools/call twice.",
+          "expectedRows": 1,
+          "naive": {
+            "rows": 2,
+            "pass": false,
+            "failure": "ledger has 2 effect rows, expected 1",
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 1,
+            "finalStates": [],
+            "transitions": [],
+            "latencyMs": 0.05,
+            "restarts": 0
+          },
+          "gateway": {
+            "rows": 1,
+            "pass": true,
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 1,
+            "finalStates": [
+              "completed"
+            ],
+            "transitions": [
+              "reserved > completed"
+            ],
+            "latencyMs": 0.8,
+            "restarts": 0
+          }
+        },
+        {
+          "id": 6,
+          "slug": "concurrent_identical_calls",
+          "title": "Five concurrent identical calls",
+          "story": "A parallel tool runner fires the same refund five times at once.",
+          "expectedRows": 1,
+          "naive": {
+            "rows": 5,
+            "pass": false,
+            "failure": "ledger has 5 effect rows, expected 1",
+            "agentOutcomes": [
+              "success",
+              "success",
+              "success",
+              "success",
+              "success"
+            ],
+            "attempts": 5,
+            "finalStates": [],
+            "transitions": [],
+            "latencyMs": 15.23,
+            "restarts": 0
+          },
+          "gateway": {
+            "rows": 1,
+            "pass": true,
+            "agentOutcomes": [
+              "success",
+              "success",
+              "success",
+              "success",
+              "success"
+            ],
+            "attempts": 5,
+            "finalStates": [
+              "completed"
+            ],
+            "transitions": [
+              "reserved > completed"
+            ],
+            "latencyMs": 20.91,
+            "restarts": 0
+          }
+        },
+        {
+          "id": 7,
+          "slug": "timeout_then_retry_email",
+          "title": "Client timeout, then retry (email)",
+          "story": "The email provider is slow, the client times out and retries while the first send is still running.",
+          "expectedRows": 1,
+          "naive": {
+            "rows": 2,
+            "pass": false,
+            "failure": "ledger has 2 effect rows, expected 1",
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [],
+            "transitions": [],
+            "latencyMs": 80.4,
+            "restarts": 0
+          },
+          "gateway": {
+            "rows": 1,
+            "pass": true,
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [
+              "completed"
+            ],
+            "transitions": [
+              "reserved > completed"
+            ],
+            "latencyMs": 83.5,
+            "restarts": 0
+          }
+        },
+        {
+          "id": 8,
+          "slug": "lease_expiry_in_doubt_no_reconcile",
+          "title": "Lease expiry on a tool with no lookup",
+          "story": "The worker sends the email, then stalls past its lease. The email API cannot be queried by key.",
+          "expectedRows": 1,
+          "naive": {
+            "rows": 2,
+            "pass": false,
+            "failure": "ledger has 2 effect rows, expected 1",
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [],
+            "transitions": [],
+            "latencyMs": 21.24,
+            "restarts": 0
+          },
+          "gateway": {
+            "rows": 1,
+            "pass": true,
+            "agentOutcomes": [
+              "in_doubt"
+            ],
+            "attempts": 2,
+            "finalStates": [
+              "completed"
+            ],
+            "transitions": [
+              "reserved > in_doubt > completed"
+            ],
+            "latencyMs": 22.15,
+            "restarts": 0
+          }
+        },
+        {
+          "id": 9,
+          "slug": "human_resolve_in_doubt",
+          "title": "Human resolves an in-doubt email",
+          "story": "The connection dies after the send. A reviewer checks the provider and confirms it went out.",
+          "expectedRows": 1,
+          "naive": {
+            "rows": 2,
+            "pass": false,
+            "failure": "ledger has 2 effect rows, expected 1",
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [],
+            "transitions": [],
+            "latencyMs": 1.16,
+            "restarts": 0
+          },
+          "gateway": {
+            "rows": 1,
+            "pass": true,
+            "agentOutcomes": [
+              "in_doubt",
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [
+              "completed"
+            ],
+            "transitions": [
+              "reserved > in_doubt > completed"
+            ],
+            "latencyMs": 1.01,
+            "restarts": 0
+          }
+        },
+        {
+          "id": 10,
+          "slug": "intentional_repeat_new_key",
+          "title": "Intentional repeat with a new key",
+          "story": "Two separate refunds on purpose, each with its own key. Both must run. Guards against over-dedup.",
+          "expectedRows": 2,
+          "naive": {
+            "rows": 2,
+            "pass": true,
+            "agentOutcomes": [
+              "success",
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [],
+            "transitions": [],
+            "latencyMs": 0.03,
+            "restarts": 0
+          },
+          "gateway": {
+            "rows": 2,
+            "pass": true,
+            "agentOutcomes": [
+              "success",
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [
+              "completed",
+              "completed"
+            ],
+            "transitions": [
+              "reserved > completed",
+              "reserved > completed"
+            ],
+            "latencyMs": 0.73,
+            "restarts": 0
+          }
+        },
+        {
+          "id": 11,
+          "slug": "args_key_order_canonicalization",
+          "title": "Retry with reordered argument keys",
+          "story": "The reply is lost and the retry serializes the same arguments in a different key order.",
+          "expectedRows": 1,
+          "naive": {
+            "rows": 2,
+            "pass": false,
+            "failure": "ledger has 2 effect rows, expected 1",
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [],
+            "transitions": [],
+            "latencyMs": 1.15,
+            "restarts": 0
+          },
+          "gateway": {
+            "rows": 1,
+            "pass": true,
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [
+              "completed"
+            ],
+            "transitions": [
+              "reserved > completed"
+            ],
+            "latencyMs": 1.83,
+            "restarts": 0
+          }
+        },
+        {
+          "id": 12,
+          "slug": "retryable_upstream_error_recovery",
+          "title": "Transient 503, then recovery",
+          "story": "Upstream answers 503 before doing anything. The retry must succeed once.",
+          "expectedRows": 1,
+          "naive": {
+            "rows": 1,
+            "pass": true,
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [],
+            "transitions": [],
+            "latencyMs": 1.2,
+            "restarts": 0
+          },
+          "gateway": {
+            "rows": 1,
+            "pass": true,
+            "agentOutcomes": [
+              "success"
+            ],
+            "attempts": 2,
+            "finalStates": [
+              "completed"
+            ],
+            "transitions": [
+              "reserved > failed > reserved > completed"
+            ],
+            "latencyMs": 2.24,
+            "restarts": 0
+          }
+        }
+      ]
+    }
+  ]
+}
