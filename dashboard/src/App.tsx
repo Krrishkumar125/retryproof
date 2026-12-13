@@ -235,6 +235,31 @@ function Lab() {
     setBusy(false);
   }
 
+  // ?run=a|b|c|d|e starts a lab action on load (handy for demos); with run=c, &decide=reconcile|confirm|retry continues it.
+  const autorun = useRef(false);
+  useEffect(() => {
+    if (autorun.current) return;
+    autorun.current = true;
+    const params = new URLSearchParams(window.location.search);
+    const run = params.get("run");
+    if (!run) return;
+    document.getElementById("lab")?.scrollIntoView();
+    const go = async () => {
+      if (run === "a") await scenario("reply_lost_after_effect", "naive", "Naive: lost reply");
+      if (run === "b") await scenario("reply_lost_after_effect", "gateway", "Retryproof: lost reply");
+      if (run === "d") await scenario("intentional_repeat_new_key", "gateway", "Intentional repeat, new key");
+      if (run === "e") await runAll();
+      if (run === "c") {
+        await startKill();
+        const d = params.get("decide");
+        if (d === "reconcile" || d === "confirm" || d === "retry") await decide(d);
+      }
+      document.getElementById("lab")?.scrollIntoView();
+    };
+    void go();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const s = live ? summarize(live) : null;
   return (
     <section id="lab" className="wrap section">
@@ -297,7 +322,7 @@ function Lab() {
           </div>
           <div className="side">
             <div className="panel">
-              <div className="panel-head"><span>Upstream ledger (ground truth)</span><span className="muted">{view.ledger.length} rows</span></div>
+              <div className="panel-head"><span>Upstream ledger (ground truth)</span><span className="muted">{view.ledger.length} {view.ledger.length === 1 ? "row" : "rows"}</span></div>
               {view.ledger.length === 0 ? (
                 <div className="muted small pad">No effects.</div>
               ) : (

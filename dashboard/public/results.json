@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-13T10:43:44.107Z",
+  "generatedAt": "2026-12-13T10:48:24.161Z",
   "node": "v24.22.3",
   "primaryStore": "redis",
   "summary": {
@@ -39,7 +39,7 @@
         "transitions": [
           "reserved > completed"
         ],
-        "latencyMs": 7.64,
+        "latencyMs": 7.09,
         "restarts": 0
       }
     },
@@ -59,7 +59,7 @@
         "attempts": 2,
         "finalStates": [],
         "transitions": [],
-        "latencyMs": 1.19,
+        "latencyMs": 1.18,
         "restarts": 0
       },
       "gateway": {
@@ -75,7 +75,7 @@
         "transitions": [
           "reserved > completed"
         ],
-        "latencyMs": 2.08,
+        "latencyMs": 1.99,
         "restarts": 0
       }
     },
@@ -110,7 +110,7 @@
         "transitions": [
           "reserved > in_doubt > failed > reserved > completed"
         ],
-        "latencyMs": 2.71,
+        "latencyMs": 2.8,
         "restarts": 0
       }
     },
@@ -130,7 +130,7 @@
         "attempts": 2,
         "finalStates": [],
         "transitions": [],
-        "latencyMs": 1.18,
+        "latencyMs": 1.17,
         "restarts": 0
       },
       "gateway": {
@@ -146,7 +146,7 @@
         "transitions": [
           "reserved > in_doubt > completed"
         ],
-        "latencyMs": 1.84,
+        "latencyMs": 1.89,
         "restarts": 1
       }
     },
@@ -166,7 +166,7 @@
         "attempts": 1,
         "finalStates": [],
         "transitions": [],
-        "latencyMs": 0.05,
+        "latencyMs": 0.03,
         "restarts": 0
       },
       "gateway": {
@@ -182,7 +182,7 @@
         "transitions": [
           "reserved > completed"
         ],
-        "latencyMs": 0.8,
+        "latencyMs": 0.62,
         "restarts": 0
       }
     },
@@ -206,7 +206,7 @@
         "attempts": 5,
         "finalStates": [],
         "transitions": [],
-        "latencyMs": 15.23,
+        "latencyMs": 15.17,
         "restarts": 0
       },
       "gateway": {
@@ -226,7 +226,7 @@
         "transitions": [
           "reserved > completed"
         ],
-        "latencyMs": 20.91,
+        "latencyMs": 20.07,
         "restarts": 0
       }
     },
@@ -246,7 +246,7 @@
         "attempts": 2,
         "finalStates": [],
         "transitions": [],
-        "latencyMs": 80.4,
+        "latencyMs": 79.5,
         "restarts": 0
       },
       "gateway": {
@@ -262,7 +262,7 @@
         "transitions": [
           "reserved > completed"
         ],
-        "latencyMs": 83.5,
+        "latencyMs": 82.76,
         "restarts": 0
       }
     },
@@ -282,7 +282,7 @@
         "attempts": 2,
         "finalStates": [],
         "transitions": [],
-        "latencyMs": 21.24,
+        "latencyMs": 21.28,
         "restarts": 0
       },
       "gateway": {
@@ -298,7 +298,7 @@
         "transitions": [
           "reserved > in_doubt > completed"
         ],
-        "latencyMs": 22.15,
+        "latencyMs": 21.38,
         "restarts": 0
       }
     },
@@ -318,7 +318,7 @@
         "attempts": 2,
         "finalStates": [],
         "transitions": [],
-        "latencyMs": 1.16,
+        "latencyMs": 1.17,
         "restarts": 0
       },
       "gateway": {
@@ -335,7 +335,7 @@
         "transitions": [
           "reserved > in_doubt > completed"
         ],
-        "latencyMs": 1.01,
+        "latencyMs": 1.23,
         "restarts": 0
       }
     },
@@ -374,7 +374,7 @@
           "reserved > completed",
           "reserved > completed"
         ],
-        "latencyMs": 0.73,
+        "latencyMs": 0.71,
         "restarts": 0
       }
     },
@@ -410,7 +410,7 @@
         "transitions": [
           "reserved > completed"
         ],
-        "latencyMs": 1.83,
+        "latencyMs": 1.78,
         "restarts": 0
       }
     },
@@ -429,7 +429,7 @@
         "attempts": 2,
         "finalStates": [],
         "transitions": [],
-        "latencyMs": 1.2,
+        "latencyMs": 1.14,
         "restarts": 0
       },
       "gateway": {
@@ -445,7 +445,7 @@
         "transitions": [
           "reserved > failed > reserved > completed"
         ],
-        "latencyMs": 2.24,
+        "latencyMs": 3.17,
         "restarts": 0
       }
     }
@@ -478,7 +478,7 @@
             "attempts": 1,
             "finalStates": [],
             "transitions": [],
-            "latencyMs": 0.53,
+            "latencyMs": 0.63,
             "restarts": 0
           },
           "gateway": {
@@ -494,7 +494,7 @@
             "transitions": [
               "reserved > completed"
             ],
-            "latencyMs": 1.34,
+            "latencyMs": 1.61,
             "restarts": 0
           }
         },
@@ -514,7 +514,7 @@
             "attempts": 2,
             "finalStates": [],
             "transitions": [],
-            "latencyMs": 3.2,
+            "latencyMs": 4.12,
             "restarts": 0
           },
           "gateway": {
@@ -530,7 +530,7 @@
             "transitions": [
               "reserved > completed"
             ],
-            "latencyMs": 1.98,
+            "latencyMs": 2.47,
             "restarts": 0
           }
         },
@@ -549,7 +549,7 @@
             "attempts": 2,
             "finalStates": [],
             "transitions": [],
-            "latencyMs": 0.47,
+            "latencyMs": 0.61,
             "restarts": 0
           },
           "gateway": {
@@ -565,7 +565,7 @@
             "transitions": [
               "reserved > in_doubt > failed > reserved > completed"
             ],
-            "latencyMs": 2.34,
+            "latencyMs": 1.21,
             "restarts": 0
           }
         },
@@ -585,7 +585,7 @@
             "attempts": 2,
             "finalStates": [],
             "transitions": [],
-            "latencyMs": 1.33,
+            "latencyMs": 1.51,
             "restarts": 0
           },
           "gateway": {
@@ -601,7 +601,7 @@
             "transitions": [
               "reserved > in_doubt > completed"
             ],
-            "latencyMs": 1.55,
+            "latencyMs": 1.54,
             "restarts": 1
           }
         },
@@ -661,7 +661,7 @@
             "attempts": 5,
             "finalStates": [],
             "transitions": [],
-            "latencyMs": 15.31,
+            "latencyMs": 15.21,
             "restarts": 0
           },
           "gateway": {
@@ -681,7 +681,7 @@
             "transitions": [
               "reserved > completed"
             ],
-            "latencyMs": 16.02,
+            "latencyMs": 15.96,
             "restarts": 0
           }
         },
@@ -701,7 +701,7 @@
             "attempts": 2,
             "finalStates": [],
             "transitions": [],
-            "latencyMs": 80.71,
+            "latencyMs": 80.67,
             "restarts": 0
           },
           "gateway": {
@@ -717,7 +717,7 @@
             "transitions": [
               "reserved > completed"
             ],
-            "latencyMs": 83.96,
+            "latencyMs": 83.3,
             "restarts": 0
           }
         },
@@ -737,7 +737,7 @@
             "attempts": 2,
             "finalStates": [],
             "transitions": [],
-            "latencyMs": 21.49,
+            "latencyMs": 21.4,
             "restarts": 0
           },
           "gateway": {
@@ -753,7 +753,7 @@
             "transitions": [
               "reserved > in_doubt > completed"
             ],
-            "latencyMs": 21.8,
+            "latencyMs": 20.73,
             "restarts": 0
           }
         },
@@ -790,7 +790,7 @@
             "transitions": [
               "reserved > in_doubt > completed"
             ],
-            "latencyMs": 0.33,
+            "latencyMs": 0.37,
             "restarts": 0
           }
         },
@@ -865,7 +865,7 @@
             "transitions": [
               "reserved > completed"
             ],
-            "latencyMs": 1.23,
+            "latencyMs": 1.22,
             "restarts": 0
           }
         },
@@ -884,7 +884,7 @@
             "attempts": 2,
             "finalStates": [],
             "transitions": [],
-            "latencyMs": 1.23,
+            "latencyMs": 1.21,
             "restarts": 0
           },
           "gateway": {
@@ -900,7 +900,7 @@
             "transitions": [
               "reserved > failed > reserved > completed"
             ],
-            "latencyMs": 1.38,
+            "latencyMs": 1.33,
             "restarts": 0
           }
         }
@@ -914,8 +914,8 @@
         "gatewayPass": 12
       },
       "overhead": {
-        "directMsPerCall": 0.008,
-        "gatewayMsPerCall": 0.2
+        "directMsPerCall": 0.006,
+        "gatewayMsPerCall": 0.208
       },
       "scenarios": [
         {
@@ -949,7 +949,7 @@
             "transitions": [
               "reserved > completed"
             ],
-            "latencyMs": 7.64,
+            "latencyMs": 7.09,
             "restarts": 0
           }
         },
@@ -969,7 +969,7 @@
             "attempts": 2,
             "finalStates": [],
             "transitions": [],
-            "latencyMs": 1.19,
+            "latencyMs": 1.18,
             "restarts": 0
           },
           "gateway": {
@@ -985,7 +985,7 @@
             "transitions": [
               "reserved > completed"
             ],
-            "latencyMs": 2.08,
+            "latencyMs": 1.99,
             "restarts": 0
           }
         },
@@ -1020,7 +1020,7 @@
             "transitions": [
               "reserved > in_doubt > failed > reserved > completed"
             ],
-            "latencyMs": 2.71,
+            "latencyMs": 2.8,
             "restarts": 0
           }
         },
@@ -1040,7 +1040,7 @@
             "attempts": 2,
             "finalStates": [],
             "transitions": [],
-            "latencyMs": 1.18,
+            "latencyMs": 1.17,
             "restarts": 0
           },
           "gateway": {
@@ -1056,7 +1056,7 @@
             "transitions": [
               "reserved > in_doubt > completed"
             ],
-            "latencyMs": 1.84,
+            "latencyMs": 1.89,
             "restarts": 1
           }
         },
@@ -1076,7 +1076,7 @@
             "attempts": 1,
             "finalStates": [],
             "transitions": [],
-            "latencyMs": 0.05,
+            "latencyMs": 0.03,
             "restarts": 0
           },
           "gateway": {
@@ -1092,7 +1092,7 @@
             "transitions": [
               "reserved > completed"
             ],
-            "latencyMs": 0.8,
+            "latencyMs": 0.62,
             "restarts": 0
           }
         },
@@ -1116,7 +1116,7 @@
             "attempts": 5,
             "finalStates": [],
             "transitions": [],
-            "latencyMs": 15.23,
+            "latencyMs": 15.17,
             "restarts": 0
           },
           "gateway": {
@@ -1136,7 +1136,7 @@
             "transitions": [
               "reserved > completed"
             ],
-            "latencyMs": 20.91,
+            "latencyMs": 20.07,
             "restarts": 0
           }
         },
@@ -1156,7 +1156,7 @@
             "attempts": 2,
             "finalStates": [],
             "transitions": [],
-            "latencyMs": 80.4,
+            "latencyMs": 79.5,
             "restarts": 0
           },
           "gateway": {
@@ -1172,7 +1172,7 @@
             "transitions": [
               "reserved > completed"
             ],
-            "latencyMs": 83.5,
+            "latencyMs": 82.76,
             "restarts": 0
           }
         },
@@ -1192,7 +1192,7 @@
             "attempts": 2,
             "finalStates": [],
             "transitions": [],
-            "latencyMs": 21.24,
+            "latencyMs": 21.28,
             "restarts": 0
           },
           "gateway": {
@@ -1208,7 +1208,7 @@
             "transitions": [
               "reserved > in_doubt > completed"
             ],
-            "latencyMs": 22.15,
+            "latencyMs": 21.38,
             "restarts": 0
           }
         },
@@ -1228,7 +1228,7 @@
             "attempts": 2,
             "finalStates": [],
             "transitions": [],
-            "latencyMs": 1.16,
+            "latencyMs": 1.17,
             "restarts": 0
           },
           "gateway": {
@@ -1245,7 +1245,7 @@
             "transitions": [
               "reserved > in_doubt > completed"
             ],
-            "latencyMs": 1.01,
+            "latencyMs": 1.23,
             "restarts": 0
           }
         },
@@ -1284,7 +1284,7 @@
               "reserved > completed",
               "reserved > completed"
             ],
-            "latencyMs": 0.73,
+            "latencyMs": 0.71,
             "restarts": 0
           }
         },
@@ -1320,7 +1320,7 @@
             "transitions": [
               "reserved > completed"
             ],
-            "latencyMs": 1.83,
+            "latencyMs": 1.78,
             "restarts": 0
           }
         },
@@ -1339,7 +1339,7 @@
             "attempts": 2,
             "finalStates": [],
             "transitions": [],
-            "latencyMs": 1.2,
+            "latencyMs": 1.14,
             "restarts": 0
           },
           "gateway": {
@@ -1355,7 +1355,7 @@
             "transitions": [
               "reserved > failed > reserved > completed"
             ],
-            "latencyMs": 2.24,
+            "latencyMs": 3.17,
             "restarts": 0
           }
         }
