@@ -15,7 +15,7 @@ export type UpstreamFault =
   | { kind: "stall_after_effect" }
   | { kind: "reply_delay"; ms: number };
 
-export type LookupResult = { status: "found"; result: ToolResult } | { status: "not_found" } | { status: "unsupported" };
+export type LookupResult = { status: "found"; result: ToolResult } | { status: "not_found"; final?: boolean } | { status: "unsupported" };
 
 /**
  * A deliberately non-idempotent tool provider, like most real refund, email and ticket APIs.
@@ -23,6 +23,7 @@ export type LookupResult = { status: "found"; result: ToolResult } | { status: "
  */
 export class UpstreamToolServer {
   calls = 0;
+  private pending = 0;
   private plan: UpstreamFault[] = [];
   private stalled: Array<() => void> = [];
   private readonly ledger: Ledger;
@@ -45,6 +46,15 @@ export class UpstreamToolServer {
   }
 
   async callTool(name: string, args: Record<string, unknown>, effectKey?: string): Promise<ToolResult> {
+    this.pending++;
+    try {
+      return await this.execute(name, args, effectKey);
+    } finally {
+      this.pending--;
+    }
+  }
+
+  private async execute(name: string, args: Record<string, unknown>, effectKey?: string): Promise<ToolResult> {
     const callNo = ++this.calls;
     const fault = this.plan[callNo - 1] ?? { kind: "none" };
     const spec = toolSpec(name);
@@ -90,7 +100,7 @@ export class UpstreamToolServer {
   async lookupByKey(tool: string, key: string): Promise<LookupResult> {
     if (!this.supportsLookup(tool)) return { status: "unsupported" };
     const row = this.ledger.findByKey(tool, key);
-    return row ? { status: "found", result: receipt(row) } : { status: "not_found" };
+    return row ? { status: "found", result: receipt(row) } : { status: "not_found", final: this.pending === 0 };
   }
 
   /** Lets stalled workers reply. The scorecard calls this after the agent is done. */

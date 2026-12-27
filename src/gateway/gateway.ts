@@ -41,6 +41,8 @@ export interface GatewayOptions {
   pollMs?: number;
   /** Call upstream lookupByKey automatically when a record is in doubt. Default true. */
   autoReconcile?: boolean;
+  /** Reject calls without a stable intent instead of forwarding them unprotected. */
+  requireKey?: boolean;
   killSwitch?: KillSwitch;
 }
 
@@ -60,6 +62,7 @@ export class RetryproofGateway implements ToolCaller {
   private readonly waitTimeoutMs: number;
   private readonly pollMs: number;
   private readonly autoReconcile: boolean;
+  private readonly requireKey: boolean;
   private readonly killSwitch: KillSwitch | undefined;
 
   constructor(options: GatewayOptions) {
@@ -72,15 +75,25 @@ export class RetryproofGateway implements ToolCaller {
     this.pollMs = options.pollMs ?? 5;
     this.autoReconcile = options.autoReconcile ?? true;
     this.killSwitch = options.killSwitch;
+    this.requireKey = options.requireKey ?? false;
+    if (!Number.isSafeInteger(this.leaseMs) || this.leaseMs <= 0) throw new RangeError("Invalid leaseMs");
   }
 
   async callTool(request: ToolRequest): Promise<ToolResult> {
+    // Keep the fingerprint and the dispatched request identical across asynchronous waits.
+    request = structuredClone(request);
     const derivation = deriveIdempotencyKey({
       toolName: request.name,
       args: request.arguments,
       ...request.meta,
     });
     if (derivation.key === null) {
+      if (this.requireKey) {
+        return withMeta(
+          textResult("Supply an idempotency key or a run and step ID.", { code: "KEY_REQUIRED", retryable: false }, true),
+          { key: null, keySource: "none", state: "rejected", replayed: false },
+        );
+      }
       this.trace?.log("gateway", `${request.name}: no idempotency key or run/step id, forwarding unprotected`);
       const result = await this.upstream.callTool({ name: request.name, arguments: request.arguments });
       return withMeta(result, { key: null, keySource: "none", state: "unprotected", replayed: false });
@@ -188,7 +201,10 @@ export class RetryproofGateway implements ToolCaller {
     // Lost the fence: someone resolved this key while we were waiting. Report what the store says.
     const now = await this.store.get(key);
     this.trace?.log("gateway", `${short(key)}: commit rejected by fencing token, store state is ${now?.state ?? "missing"}`);
-    return now?.state === "completed" ? replay(now, base) : withMeta(result, { ...base, state: "completed", replayed: false });
+    return now?.state === "completed" ? replay(now, base) : withMeta(
+      textResult("Result could not be committed. Check the provider before retrying.", { code: "IN_DOUBT", key, retryable: false }, true),
+      { ...base, state: "in_doubt", replayed: false },
+    );
   }
 
   private async handleInDoubt(
@@ -210,34 +226,54 @@ export class RetryproofGateway implements ToolCaller {
 
   /**
    * Ask the upstream whether the effect for this key exists.
-   * found -> completed without re-executing. not_found -> retry allowed.
+   * found -> completed without re-executing. only a definitive absence allows retry.
    * Returns null when the tool has no lookup or the record is not in doubt.
    */
   async reconcile(key: string, tool: string): Promise<ToolResult | null> {
     if (!this.upstream.lookupByKey) return null;
-    const look = await this.upstream.lookupByKey(tool, key);
+    const before = await this.store.get(key);
+    if (!before || before.tool !== tool || before.state !== "in_doubt") return null;
+    let look: LookupResult;
+    try {
+      look = await this.upstream.lookupByKey(tool, key);
+    } catch {
+      this.trace?.log("gateway", `${short(key)}: lookup unavailable, keeping the call in doubt`);
+      return null;
+    }
+    if (look.status === "not_found" && look.final !== true) {
+      this.trace?.log("gateway", `${short(key)}: absence is provisional, retry blocked`);
+      return null;
+    }
     if (look.status === "unsupported") {
       this.trace?.log("gateway", `${short(key)}: ${tool} has no lookup hook, cannot reconcile`);
       return null;
     }
     const base = { key, keySource: key.startsWith("x:") ? "explicit" : "derived" } as const;
+    const winner = async () => {
+      const current = await this.store.get(key);
+      return current?.state === "completed" ? replay(current, base) : null;
+    };
     if (look.status === "found") {
       const resolved = await this.store.resolve(key, {
         action: "mark_completed",
         by: "reconcile",
+        expectedToken: before.token,
         resultJson: JSON.stringify(look.result),
         note: "upstream lookup found the effect",
         now: this.clock.now(),
       });
+      if (!resolved) return winner();
       this.trace?.log("gateway", `${short(key)}: reconcile hook found the effect upstream, in_doubt -> completed, no re-execution`);
       return withMeta(look.result, { ...base, state: "completed", replayed: true, resolvedBy: resolved?.resolvedBy ?? "reconcile" });
     }
-    await this.store.resolve(key, {
+    const resolved = await this.store.resolve(key, {
+      expectedToken: before.token,
       action: "allow_retry",
       by: "reconcile",
       note: "upstream lookup found no effect",
       now: this.clock.now(),
     });
+    if (!resolved) return winner();
     this.trace?.log("gateway", `${short(key)}: reconcile hook found no effect, in_doubt -> failed (retryable)`);
     return withMeta(
       textResult("The call did not take effect upstream. Safe to retry with the same key.", { code: "NO_EFFECT_CONFIRMED", retryable: true }, true),
@@ -246,7 +282,8 @@ export class RetryproofGateway implements ToolCaller {
   }
 
   /** Human decision on an in-doubt record. Kept on the record for accountability. */
-  async resolveInDoubt(key: string, action: "mark_completed" | "allow_retry", note: string): Promise<ClaimRecord | null> {
+  async resolveInDoubt(key: string, action: "mark_completed" | "allow_retry", note: string, expectedToken?: number): Promise<ClaimRecord | null> {
+    if (!note.trim()) throw new TypeError("A review note is required");
     const resultJson =
       action === "mark_completed"
         ? JSON.stringify(textResult(`Confirmed executed by a human reviewer. ${note}`, { resolvedBy: "human", note }))
@@ -254,10 +291,12 @@ export class RetryproofGateway implements ToolCaller {
     const resolved = await this.store.resolve(key, {
       action,
       by: "human",
+      expectedToken,
       note,
       ...(resultJson ? { resultJson } : {}),
       now: this.clock.now(),
     });
+    if (!resolved) return null;
     this.trace?.log(
       "human",
       `${short(key)}: ${action === "mark_completed" ? "confirmed executed" : "allowed a retry"} (${note})`,

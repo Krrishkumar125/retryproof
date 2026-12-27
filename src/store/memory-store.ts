@@ -80,7 +80,7 @@ export class MemoryClaimStore implements ClaimStore {
 
   async markDispatched(key: string, token: number, now: number): Promise<boolean> {
     const r = this.records.get(key);
-    if (!r || r.state !== "reserved" || r.token !== token) return false;
+    if (!r || r.state !== "reserved" || r.token !== token || r.dispatched || now >= r.leaseUntil) return false;
     r.dispatched = true;
     r.updatedAt = now;
     return true;
@@ -114,6 +114,7 @@ export class MemoryClaimStore implements ClaimStore {
   async resolve(key: string, input: ResolveInput): Promise<ClaimRecord | null> {
     const r = this.records.get(key);
     if (!r || r.state !== "in_doubt") return null;
+    if (input.expectedToken !== undefined && input.expectedToken !== r.token) return null;
     r.resolvedBy = input.by;
     if (input.note !== undefined) r.note = input.note;
     if (input.action === "mark_completed") {

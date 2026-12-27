@@ -1,6 +1,7 @@
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { CallToolRequestSchema, ListToolsRequestSchema } from "@modelcontextprotocol/sdk/types.js";
 import type { RetryproofGateway } from "../gateway/gateway";
+import { LOOKUP_TOOL } from "./upstream-server";
 import type { McpUpstream } from "./mcp-upstream";
 
 /**
@@ -13,7 +14,13 @@ export function createGatewayMcpServer(options: { gateway: RetryproofGateway; up
   server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: await options.upstream.listTools() }));
 
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
+    if (request.params.name === LOOKUP_TOOL) throw new Error("Reserved reconciliation tool");
     const meta = request.params._meta ?? {};
+    for (const value of [meta.idempotencyKey, meta.runId, meta.stepId]) {
+      if (value !== undefined && (typeof value !== "string" || !value.trim())) {
+        throw new TypeError("Invalid idempotency metadata");
+      }
+    }
     const str = (v: unknown) => (typeof v === "string" && v.length > 0 ? v : undefined);
     const idempotencyKey = str(meta.idempotencyKey);
     const stepId = str(meta.stepId);

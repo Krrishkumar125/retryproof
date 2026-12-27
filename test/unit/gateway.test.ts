@@ -113,4 +113,39 @@ describe("RetryproofGateway", () => {
     expect(late.structuredContent?.code).toBe("CLAIM_LOST");
     expect(ledger.count()).toBe(1);
   });
+  it("supports requiring intent keys before dispatch", async () => {
+    const ledger = new Ledger();
+    const upstream = new InProcessUpstream(new UpstreamToolServer({ ledger, clock: new ManualClock() }));
+    const strict = new RetryproofGateway({ store: new MemoryClaimStore(), upstream, requireKey: true });
+    const result = await strict.callTool({ name: "issue_refund", arguments: refund });
+    expect(result.structuredContent?.code).toBe("KEY_REQUIRED");
+    expect(ledger.count()).toBe(0);
+  });
+
+  it("keeps requests immutable while acquiring a claim", async () => {
+    const { gateway, ledger } = setup();
+    const args = { ...refund };
+    const request = gateway.callTool({ name: "issue_refund", arguments: args, meta });
+    args.amount = 999;
+    await request;
+    expect(ledger.all()[0]?.args.amount).toBe(25);
+  });
+
+  it.each(["unavailable", "provisional", "late reply"])("handles a %s lookup conservatively", async (mode) => {
+    const store = new MemoryClaimStore();
+    let calls = 0;
+    const gateway = new RetryproofGateway({ store, upstream: {
+      async callTool() { calls++; throw new Error("lost"); },
+      async lookupByKey(_tool, key) {
+        if (mode === "unavailable") throw new Error("provider down");
+        if (mode === "late reply") await store.complete(key, 1, '{"content":[]}', "upstream", 1);
+        return { status: "not_found", final: mode === "late reply" };
+      },
+    } });
+    for (let i = 0; i < 2; i++) {
+      const r = await gateway.callTool({ name: "issue_refund", arguments: refund, meta });
+      expect(retryproofMeta(r)?.state).toBe(mode === "late reply" ? "completed" : "in_doubt");
+    }
+    expect(calls).toBe(1);
+  });
 });

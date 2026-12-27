@@ -42,9 +42,10 @@ const gateway = new RetryproofGateway({
   store,
   upstream,
   clock: systemClock,
+  requireKey: process.env.RP_REQUIRE_KEY === "1",
   leaseMs: Number(process.env.RP_LEASE_MS ?? 30_000),
 });
-const server = createGatewayMcpServer({ gateway, upstream, defaultRunId: process.env.RP_RUN_ID ?? "default" });
+const server = createGatewayMcpServer({ gateway, upstream, defaultRunId: process.env.RP_RUN_ID });
 await server.connect(new StdioServerTransport());
 process.stderr.write(`retryproof gateway ready (store: ${store.kind})\n`);
 

@@ -45,8 +45,12 @@ export class McpUpstream implements UpstreamClient {
     if (!this.hasLookup) return { status: "unsupported" };
     const raw = normalize(await this.client.callTool({ name: LOOKUP_TOOL, arguments: { tool, idempotencyKey: key } }));
     const sc = raw.structuredContent ?? {};
-    if (sc.status === "found" && sc.result) return { status: "found", result: sc.result as ToolResult };
-    if (sc.status === "not_found") return { status: "not_found" };
+    if (raw.isError) return { status: "unsupported" };
+    const receipt = sc.result as Partial<ToolResult> | undefined;
+    if (sc.status === "found" && Array.isArray(receipt?.content) && !receipt.isError) {
+      return { status: "found", result: receipt as ToolResult };
+    }
+    if (sc.status === "not_found") return { status: "not_found", final: sc.final === true };
     return { status: "unsupported" };
   }
 }

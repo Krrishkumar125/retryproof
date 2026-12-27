@@ -110,6 +110,27 @@ for (const [name, make] of factories) {
       expect(outcomes.filter((o) => o.kind === "in_progress")).toHaveLength(24);
     });
 
+    it("requires an unexpired, undispatched reservation", async () => {
+      const s = store();
+      await s.claim("one", input());
+      expect(await s.markDispatched("one", 1, T0 + 1000)).toBe(false);
+      await s.claim("two", input());
+      expect(await s.markDispatched("two", 1, T0)).toBe(true);
+      expect(await s.markDispatched("two", 1, T0)).toBe(false);
+    });
+
+    it("rejects a stale review against a later attempt", async () => {
+      const s = store();
+      const decision = { action: "allow_retry", by: "human", expectedToken: 1, now: T0 } as const;
+      await s.claim("review", input());
+      await s.markInDoubt("review", 1, "unknown", T0);
+      await s.resolve("review", decision);
+      await s.claim("review", input());
+      await s.markInDoubt("review", 2, "unknown", T0);
+      expect(await s.resolve("review", decision)).toBeNull();
+      expect((await s.get("review"))?.state).toBe("in_doubt");
+    });
+
     it("lists records", async () => {
       const s = store();
       await s.claim("one", input());
@@ -118,3 +139,16 @@ for (const [name, make] of factories) {
     });
   });
 }
+
+it.skipIf(!redis)("only applies retention to settled Redis claims", async () => {
+  const prefix = "retryproof:ttl:" + Date.now() + ":";
+  const s = new RedisLuaClaimStore(redis!, { prefix, retentionMs: 60000 });
+  const key = prefix + "claim:k";
+  await s.claim("k", input());
+  expect(await redis!.pttl(key)).toBe(-1);
+  await s.markDispatched("k", 1, T0);
+  await s.markInDoubt("k", 1, "timeout", T0);
+  expect(await redis!.pttl(key)).toBe(-1);
+  await s.complete("k", 1, "{}", "upstream", T0);
+  expect(await redis!.pttl(key)).toBeGreaterThan(0);
+});
