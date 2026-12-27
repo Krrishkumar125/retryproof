@@ -15,7 +15,8 @@
     "agent": "tsx src/agent/demo.ts",
     "gateway": "tsx src/bin/gateway-stdio.ts",
     "upstream": "tsx src/bin/upstream-stdio.ts",
-    "dashboard:build": "npm --prefix dashboard run build"
+    "dashboard:build": "npm --prefix dashboard run build",
+    "review": "tsx src/bin/review.ts"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
@@ -24,6 +25,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "1.57.0",
     "@types/node": "^26.6.12",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2",

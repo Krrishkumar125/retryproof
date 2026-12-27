@@ -86,6 +86,26 @@ Then send a stable key with each mutating call:
 
 Or send `_meta.runId` and `_meta.stepId` and let the gateway derive the key. Every result carries `_meta.retryproof` with the key, the state and whether it was replayed. A call with neither is forwarded unchanged and labelled `unprotected`.
 
+## Run a recovery drill
+
+Open the fault lab and select a scenario to run the direct and protected paths. Select either result to filter its events or inspect receipt arguments. The download includes both traces. **Simulate crash** uses an in-memory gateway with automatic recovery off. Try checking the provider, then repeat with a manual decision. The real process crash test runs in CI with Redis.
+
+## Operating the gateway
+
+- Set `RP_REQUIRE_KEY=1` for clients that must always supply intent metadata. Without this flag, calls with no usable intent remain unprotected. A step alone needs an explicit `RP_RUN_ID`. The gateway no longer assumes a shared run called `default`.
+- Use a unique `RP_PREFIX` per trust boundary and the same Redis database for all replicas. Give reviewers access only on a trusted operator machine. Keys and notes can contain customer data.
+- A provider that returns `{status:"not_found"}` may be reporting an operation still in flight. Only add `final:true` when the original attempt **cannot commit later**. Failed, provisional and unsupported lookups leave the record in doubt. A definitive receipt can still settle the original attempt.
+- The queue lists records already in doubt. An expired, dispatched reservation enters this state on the next same-key claim. Inspect the provider first. Copy both the key and attempt token from the list. Resolution declines stale attempts and requires a note.
+
+```sh
+# Set REDIS_URL and, if customized, RP_PREFIX in the operator environment first.
+npm run review -- list
+npm run review -- mark_completed 'x:issue_refund:order-42' 1 'Provider receipt re_42 verified'
+# Only when the original cannot execute, use allow_retry instead of mark_completed.
+```
+
+The review command never calls the tool. Allowing a retry authorizes a **future** call. A mistaken decision can duplicate an effect. The list uses a paginated Redis scan, so it is a point-in-time aid for operators and may be expensive on large databases.
+
 ## Architecture
 
 ```
@@ -134,7 +154,7 @@ Two details that matter:
 
 ## Tests
 
-52 tests, all passing locally with Redis available (`REDIS_URL` set):
+Set `REDIS_URL` to exercise the shared store and process crash. After building the dashboard, use `npx playwright install chromium` and `npx playwright test` to check mobile and desktop flows.
 
 - Canonical JSON and key derivation.
 - One store contract run against both the memory store and the Redis Lua store: transitions, fencing, lease expiry before and after dispatch, late replies, resolution, 25 concurrent claims with exactly one winner.
@@ -177,7 +197,7 @@ The model proposes tool calls. Code decides whether an effect runs. When the out
 - **Demo tools are fakes.** The refund, email and ticket tools write to an in-process or file ledger with synthetic data. No real payments, emails or customers.
 - **Live model path.** The scorecard uses a deterministic retry policy so results are reproducible. The live-model agent path is exercised in tests with a scripted OpenAI-compatible endpoint. Running it against a real model needs your own `GROQ_API_KEY` (or any OpenAI-compatible endpoint).
 - **Prior art.** Idempotency keys are an old idea (payments APIs have used them for years) and other MCP dedup proxies may exist. The contribution here is the in-doubt state with reconcile and human resolution, and a scorecard that measures it.
-- **Single Redis.** No cluster or failover handling. Records expire after 24 hours by default.
+- **Single Redis.** No cluster or failover handling. New completed and failed records expire after 24 hours by default. Keep retries inside that window. Reservations and in-doubt calls persist until resolved. Monitor capacity and avoid eviction. Old records retain any existing TTL until rewritten. Drain or review older pending calls before upgrading. The previous Redis index set is no longer read or updated.
 
 ## Built with
 

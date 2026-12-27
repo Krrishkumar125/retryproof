@@ -56,6 +56,8 @@ export interface ClaimInput {
 export type ResolveAction = "mark_completed" | "allow_retry";
 
 export interface ResolveInput {
+  /** Pin a decision to the attempt observed before lookup or review. */
+  expectedToken?: number;
   action: ResolveAction;
   by: ResolutionBy;
   note?: string;

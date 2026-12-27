@@ -29,7 +29,7 @@ export const MAX_EXPLICIT_KEY_LENGTH = 200;
 export function deriveIdempotencyKey(input: KeyInput): KeyDerivation {
   if (input.idempotencyKey !== undefined) {
     const k = input.idempotencyKey;
-    if (typeof k !== "string" || k.length === 0 || k.length > MAX_EXPLICIT_KEY_LENGTH) {
+    if (typeof k !== "string" || k.trim().length === 0 || k.length > MAX_EXPLICIT_KEY_LENGTH) {
       throw new TypeError(`idempotencyKey must be a string of 1 to ${MAX_EXPLICIT_KEY_LENGTH} characters`);
     }
     return { key: `x:${input.toolName}:${k}`, source: "explicit" };

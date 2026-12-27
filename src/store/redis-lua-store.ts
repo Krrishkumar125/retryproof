@@ -12,7 +12,7 @@ import { HISTORY_LIMIT } from "./types";
 
 /*
  * Every transition is one Lua script, so Redis runs it atomically.
- * KEYS[1] = record key, KEYS[2] = index set. ARGV[1] = now in ms, or "" to use Redis TIME.
+ * KEYS[1] = record key. ARGV[1] = now in ms, or "" to use Redis TIME.
  * Records are JSON via cjson. Tool output lives in resultJson as an opaque string.
  */
 const PRELUDE = `
@@ -31,8 +31,12 @@ local function push(r, state, reason)
   if #r.history > ${HISTORY_LIMIT} then table.remove(r.history, 1) end
 end
 local function save(r)
-  redis.call('SET', KEYS[1], cjson.encode(r), 'PX', ttl)
-  redis.call('SADD', KEYS[2], KEYS[1])
+  -- Forgetting an unresolved dispatch would turn a duplicate into a first call.
+  if r.state == 'reserved' or r.state == 'in_doubt' then
+    redis.call('SET', KEYS[1], cjson.encode(r))
+  else
+    redis.call('SET', KEYS[1], cjson.encode(r), 'PX', ttl)
+  end
 end
 `;
 
@@ -85,6 +89,7 @@ local raw = redis.call('GET', KEYS[1])
 if not raw then return 0 end
 local r = cjson.decode(raw)
 if r.state ~= 'reserved' or r.token ~= tonumber(ARGV[3]) then return 0 end
+if r.dispatched or now >= r.leaseUntil then return 0 end
 r.dispatched = true
 r.updatedAt = now
 save(r)
@@ -138,6 +143,7 @@ local raw = redis.call('GET', KEYS[1])
 if not raw then return false end
 local r = cjson.decode(raw)
 if r.state ~= 'in_doubt' then return false end
+if ARGV[7] ~= '' and r.token ~= tonumber(ARGV[7]) then return false end
 local action = ARGV[3]
 local by = ARGV[4]
 r.resolvedBy = by
@@ -158,7 +164,7 @@ type ScriptName = keyof typeof SCRIPTS;
 
 export interface RedisStoreOptions {
   prefix?: string;
-  /** How long records live after their last write. Default 24 hours. */
+  /** How long completed and failed records live after their last write. Default 24 hours. */
   retentionMs?: number;
   /** Use Redis server TIME instead of the caller clock. The scorecard passes its clock for determinism. */
   useServerTime?: boolean;
@@ -178,6 +184,7 @@ export class RedisLuaClaimStore implements ClaimStore {
   ) {
     this.prefix = options.prefix ?? "retryproof:";
     this.retentionMs = options.retentionMs ?? 24 * 60 * 60 * 1000;
+    if (!Number.isSafeInteger(this.retentionMs) || this.retentionMs <= 0) throw new RangeError("Invalid retentionMs");
     this.useServerTime = options.useServerTime ?? false;
   }
 
@@ -185,12 +192,8 @@ export class RedisLuaClaimStore implements ClaimStore {
     return this.prefix + "claim:" + key;
   }
 
-  private indexKey(): string {
-    return this.prefix + "index";
-  }
-
   private async run(name: ScriptName, key: string, now: number, args: (string | number)[]): Promise<unknown> {
-    const keys = [this.recordKey(key), this.indexKey()];
+    const keys = [this.recordKey(key)];
     const argv = [this.useServerTime ? "" : String(now), String(this.retentionMs), ...args.map(String)];
     let sha = this.shas[name];
     if (!sha) {
@@ -238,6 +241,7 @@ export class RedisLuaClaimStore implements ClaimStore {
       input.by,
       input.note ?? "",
       input.resultJson ?? "",
+      input.expectedToken ?? "",
     ]);
     return typeof reply === "string" ? parseRecord(reply) : null;
   }
@@ -248,10 +252,21 @@ export class RedisLuaClaimStore implements ClaimStore {
   }
 
   async list(): Promise<ClaimRecord[]> {
-    const keys = await this.redis.smembers(this.indexKey());
-    if (keys.length === 0) return [];
-    const raws = await this.redis.mget(...keys);
-    return raws.filter((r): r is string => typeof r === "string").map(parseRecord);
+    // No permanent set of expired keys. SCAN can repeat a key and is not a snapshot.
+    const prefix = this.recordKey("").replace(/[\\*?\[\]]/g, "\\$&");
+    const records = new Map<string, ClaimRecord>();
+    let cursor = "0";
+    do {
+      const [next, keys] = await this.redis.scan(cursor, "MATCH", prefix + "*", "COUNT", 256);
+      cursor = next;
+      if (!keys.length) continue;
+      for (const raw of await this.redis.mget(...keys)) {
+        if (!raw) continue;
+        const record = parseRecord(raw);
+        records.set(record.key, record);
+      }
+    } while (cursor !== "0");
+    return [...records.values()];
   }
 }
 
